@@ -1,6 +1,7 @@
 0.14.0 (Unreleased)
 ===================
 
+* Preserve valueless query parameters (`?vue&lang.css`) instead of forwarding them as `vue=&lang.css=`. `?a` and `?a=` are now both forwarded as `a`, since they are indistinguishable once parsed. Fixes #198
 * Switched to trusted publisher release process with Django Commons
 * Switched from Jazzband org to Django Commons
 * Require Python 3.11 or newer and Django 4.2 or newer.

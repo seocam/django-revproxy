@@ -171,7 +171,15 @@ class ProxyView(View):
     def get_encoded_query_params(self):
         """Return encoded query params to be used in proxied request"""
         get_data = encode_items(self.request.GET.lists())
-        return urlencode(get_data)
+        # urlencode() renders valueless params as "key=" (e.g. "?vue&lang.css"
+        # becomes "?vue=&lang.css="), which some upstream servers (e.g. the
+        # Vite dev server) treat differently. Strip the trailing "=" from
+        # those params so they are forwarded as the client sent them.
+        # See GH issue #198.
+        return '&'.join(
+            part[:-1] if part.endswith('=') else part
+            for part in urlencode(get_data).split('&')
+        )
 
     def _created_proxy_response(self, request, path):
         request_payload = request.body

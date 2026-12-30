@@ -251,3 +251,57 @@ class ViewTest(TestCase):
                                         preload_content=False,
                                         decode_content=False,
                                         headers=custom_headers)
+
+    def test_raw_query_string_is_preserved_for_flag_params(self):
+        """Regression test for GH issue #198.
+
+        Valueless ("flag") params must be forwarded without a trailing
+        "=": `...&c` must NOT become `...&c=`.
+        """
+        class CustomProxyView(ProxyView):
+            upstream = 'http://example.com'
+
+        raw_qs = 'q=1&a=2&c'
+        path = 'some/path'
+
+        request = self.factory.get(path, QUERY_STRING=raw_qs)
+        CustomProxyView.as_view()(request, path)
+
+        url = 'http://example.com/' + path + '?' + raw_qs
+        headers = {u'Cookie': u''}
+        self.urlopen.assert_called_with('GET',
+                                        url,
+                                        body=b'',
+                                        redirect=False,
+                                        retries=None,
+                                        preload_content=False,
+                                        decode_content=False,
+                                        headers=headers)
+
+    def test_query_params_with_special_chars_are_not_unquoted(self):
+        """Params with special characters must stay percent-encoded.
+
+        Regression test for GH issue #198: an earlier attempt unquoted
+        values while rebuilding the query string (e.g.
+        `?redirect=%2Ffoo%26bar%3D1` was forwarded as
+        `?redirect=/foo&bar=1`).
+        """
+        class CustomProxyView(ProxyView):
+            upstream = 'http://example.com'
+
+        raw_qs = 'q=hello+world&redirect=%2Ffoo%26bar%3D1'
+        path = 'some/path'
+
+        request = self.factory.get(path, QUERY_STRING=raw_qs)
+        CustomProxyView.as_view()(request, path)
+
+        url = 'http://example.com/' + path + '?' + raw_qs
+        headers = {u'Cookie': u''}
+        self.urlopen.assert_called_with('GET',
+                                        url,
+                                        body=b'',
+                                        redirect=False,
+                                        retries=None,
+                                        preload_content=False,
+                                        decode_content=False,
+                                        headers=headers)
